@@ -1,0 +1,25 @@
+{
+  "name": "olive-chain-blockchain",
+  "version": "1.0.0",
+  "description": "Smart contract blockchain pour la traçabilité de l'huile d'olive tunisienne",
+  "main": "index.js",
+  "scripts": {
+    "compile": "truffle compile",
+    "test": "truffle test",
+    "migrate": "truffle migrate --network development",
+    "ganache": "ganache-cli"
+  },
+  "keywords": [
+    "blockchain",
+    "ethereum",
+    "solidity",
+    "olive",
+    "traceability"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "ganache-cli": "^6.10.2",
+    "truffle": "^5.1.67"
+  }
+}

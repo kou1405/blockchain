@@ -1,0 +1,69 @@
+version: "3.9"
+
+services:
+
+  # ─────────────────────────────────────────
+  #  1. Ganache – blockchain Ethereum locale
+  # ─────────────────────────────────────────
+  ganache:
+    image: node:20-alpine
+    container_name: olivechain-ganache
+    ports:
+      - "8545:8545"
+    volumes:
+      - ./ganache-data:/app/ganache-data   # persistance des données
+    working_dir: /app
+    command: >
+      sh -c "
+        npm install -g ganache-cli &&
+        ganache-cli --deterministic --host 0.0.0.0 --db ./ganache-data
+      "
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8545"]
+      interval: 5s
+      timeout: 10s
+      retries: 15
+
+  # ─────────────────────────────────────────
+  #  2. Truffle migrator – compile + déploie
+  #     le smart contract (s'exécute une fois)
+  # ─────────────────────────────────────────
+  migrator:
+    image: node:20-alpine
+    container_name: olivechain-migrator
+    depends_on:
+      ganache:
+        condition: service_healthy
+    working_dir: /app/blockchain
+    volumes:
+      - .:/app
+    environment:
+      - GANACHE_URL=http://ganache:8545
+    command: >
+      sh -c "
+        npm install -g truffle &&
+        truffle migrate --network docker --reset
+      "
+    # Surcharger truffle-config.js pour pointer vers le service ganache
+    # (voir truffle-config.docker.js ci-dessous)
+
+  # ─────────────────────────────────────────
+  #  3. Frontend React / Vite
+  # ─────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: olivechain-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - migrator
+    environment:
+      # Adresse par défaut (mettre à jour après migration)
+      - VITE_REACT_APP_OLIVE_CONTRACT_ADDRESS=0x5FbDB2315678afccb333f8a9c60582f0ab81f47e
+    restart: unless-stopped
+
+networks:
+  default:
+    name: olivechain-net
